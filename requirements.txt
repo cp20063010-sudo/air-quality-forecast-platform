@@ -3,8 +3,8 @@ uvicorn[standard]
 pandas
 numpy
 pyarrow
-scikit-learn
-joblib
+scikit-learn==1.9.1
+joblib==1.6.0
 httpx
 websockets
 jinja2
