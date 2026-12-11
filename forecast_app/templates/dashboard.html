@@ -3,18 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirPulse Beijing — Dự Báo Chất Lượng Không Khí Realtime</title>
+  <title>AirPulse Eco — Dự Báo Chất Lượng Không Khí Realtime (Xanh Bơ)</title>
   <meta
     name="description"
-    content="Hệ thống giám sát và dự báo nồng độ PM2.5 theo thời gian thực cho 12 trạm quan trắc Bắc Kinh bằng Random Forest & Ensemble Learning."
+    content="Nền tảng giám sát, phân tích khí tượng, mô phỏng kịch bản và dự báo PM2.5 theo thời gian thực cho 12 trạm Bắc Kinh bằng Ensemble Machine Learning."
   />
   <link
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231173a8'/%3E%3Cpath d='M5 16h5l3-8 5 16 3-8h6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235a922a'/%3E%3Cpath d='M5 16h5l3-8 5 16 3-8h6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
   />
 
-  <!-- Fonts: Plus Jakarta Sans (full Vietnamese) + JetBrains Mono (tabular numerals) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -22,7 +21,6 @@
     rel="stylesheet"
   />
 
-  <!-- Leaflet Map -->
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -30,9 +28,19 @@
     crossorigin=""
   />
 
-  <link rel="stylesheet" href="/static/styles.css?v=3" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("airpulse_theme_v4");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        var m = localStorage.getItem("airpulse_motion_v4");
+        if (m === "off") document.documentElement.setAttribute("data-motion", "off");
+      } catch (e) {}
+    })();
+  </script>
 
-  <!-- Chart.js & Leaflet JS -->
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -40,483 +48,829 @@
     crossorigin=""
     defer
   ></script>
-  <script src="/static/dashboard.js?v=3" defer></script>
+  <script src="/static/dashboard.js?v=4" defer></script>
 </head>
 <body>
-  <!-- Sticky Top Command Bar -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
-          </svg>
-        </div>
-        <div class="brand-text">
-          <h1>Dự Báo Chất Lượng Không Khí Realtime</h1>
-          <p class="brand-sub">Beijing Multi-Site &middot; Random Forest &amp; Ensemble Forecasting</p>
-        </div>
-      </div>
+  <!-- Subtle Organic Floating Botanical Air-Current Canvas -->
+  <canvas id="avocadoBgCanvas" class="avocado-bg-canvas" aria-hidden="true"></canvas>
 
-      <div class="topbar-actions">
-        <div class="live-status" id="liveStatusPill" role="status" aria-live="polite">
-          <span class="status-dot" id="liveStatusDot"></span>
-          <span id="liveStatusText">Đang kết nối...</span>
-        </div>
-
-        <div class="action-group">
-          <button type="button" class="btn-icon" id="pauseBtn" title="Tạm dừng / Tiếp tục cập nhật">
-            <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
+  <div class="app-layer">
+    <!-- Sticky Top Command Bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
             </svg>
-            <span class="btn-label" id="pauseBtnLabel">Tạm dừng</span>
-          </button>
-
-          <button type="button" class="btn-icon" id="refreshBtn" title="Làm mới dữ liệu ngay">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <polyline points="21 3 21 9 15 9" />
-            </svg>
-            <span class="btn-label">Làm mới</span>
-          </button>
-
-          <button type="button" class="btn-icon" id="exportCsvBtn" title="Xuất dữ liệu quan trắc &amp; dự báo (.csv)">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span class="btn-label">Xuất CSV</span>
-          </button>
-
-          <button type="button" class="btn-icon btn-theme" id="themeToggleBtn" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ giao diện">
-            <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-            </svg>
-            <svg id="themeIconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Subtle Telemetry Strip -->
-    <div class="telemetry-bar">
-      <div class="telemetry-inner">
-        <span class="tele-item">
-          <span class="tele-key">Session</span>
-          <code id="teleSession">--</code>
-        </span>
-        <span class="tele-sep" aria-hidden="true"></span>
-        <span class="tele-item">
-          <span class="tele-key">Sequence</span>
-          <code id="teleSequence">--</code>
-        </span>
-        <span class="tele-sep" aria-hidden="true"></span>
-        <span class="tele-item">
-          <span class="tele-key">Trạm sẵn sàng</span>
-          <code id="teleBuffer">0 / 12</code>
-        </span>
-        <span class="tele-sep" aria-hidden="true"></span>
-        <span class="tele-item">
-          <span class="tele-key">Mốc dữ liệu</span>
-          <code id="teleObsTime">--</code>
-        </span>
-        <span class="tele-sep" aria-hidden="true"></span>
-        <span class="tele-item tele-right">
-          <span class="tele-key">Cập nhật kế tiếp</span>
-          <code id="teleCountdown">--s</code>
-        </span>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <!-- Warm-up Banner (hidden once forecasts arrive) -->
-    <section class="banner banner-warmup hidden" id="warmupBanner" role="status">
-      <div class="banner-body">
-        <div class="banner-title">Hệ thống đang nạp bộ đệm lịch sử 24 giờ (Warming up)</div>
-        <p class="banner-desc" id="warmupDesc">
-          Dự báo tự động kích hoạt ngay khi mỗi trạm tích lũy đủ 25 điểm quan trắc từ luồng Dự án 1.
-        </p>
-      </div>
-      <div class="warmup-progress-wrap">
-        <div class="warmup-progress-meta">
-          <span id="warmupCountText">0 / 12 trạm</span>
-          <span id="warmupPctText">0%</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="warmupProgressBar" style="width: 0%"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Dynamic Pollution Alert Banner (hidden when all stations below threshold) -->
-    <section class="banner banner-alert hidden" id="alertBanner" role="alert">
-      <div class="banner-body">
-        <div class="banner-title" id="alertTitle">Cảnh báo vượt ngưỡng PM2.5</div>
-        <p class="banner-desc" id="alertDesc">--</p>
-      </div>
-      <button type="button" class="btn-alert-jump" id="alertJumpBtn">Xem trạm cao nhất</button>
-    </section>
-
-    <!-- Controls Toolbar -->
-    <section class="controls-bar" aria-label="Bộ lọc và điều khiển giám sát">
-      <div class="control-field control-primary">
-        <label for="stationSelect">Trạm quan trắc đang xem</label>
-        <select id="stationSelect"></select>
-      </div>
-
-      <div class="control-field">
-        <label for="compareSelect">So sánh trên biểu đồ</label>
-        <select id="compareSelect">
-          <option value="">Không so sánh</option>
-        </select>
-      </div>
-
-      <div class="control-field control-compact">
-        <label for="thresholdInput">Ngưỡng cảnh báo (µg/m³)</label>
-        <input id="thresholdInput" type="number" min="10" max="500" step="5" value="150" />
-      </div>
-
-      <div class="control-field control-compact">
-        <label for="pollIntervalSelect">Tần suất cập nhật</label>
-        <select id="pollIntervalSelect">
-          <option value="2000">Mỗi 2 giây (Khớp replay)</option>
-          <option value="3000" selected>Mỗi 3 giây</option>
-          <option value="5000">Mỗi 5 giây</option>
-          <option value="10000">Mỗi 10 giây</option>
-        </select>
-      </div>
-    </section>
-
-    <!-- Primary KPI Strip -->
-    <section class="kpi-grid" aria-label="Chỉ số trọng tâm">
-      <article class="kpi-card">
-        <div class="kpi-head">
-          <span class="kpi-label">PM2.5 Hiện tại</span>
-          <span class="aqi-pill" id="observedAqiBadge">--</span>
-        </div>
-        <div class="kpi-value-row">
-          <strong class="kpi-number" id="observedPm25">--</strong>
-          <span class="kpi-unit">µg/m³</span>
-        </div>
-        <div class="kpi-foot">
-          <span id="observedAqiNum">US EPA AQI: --</span>
-          <span class="kpi-meta" id="observedTimeShort">--</span>
-        </div>
-        <div class="aqi-meter" aria-hidden="true">
-          <div class="aqi-meter-fill" id="observedMeterFill" style="width: 0%"></div>
-        </div>
-      </article>
-
-      <article class="kpi-card kpi-card-forecast">
-        <div class="kpi-head">
-          <span class="kpi-label" id="forecastCardLabel">Dự báo (+1 Giờ)</span>
-          <span class="trend-chip" id="forecastDeltaChip">--</span>
-        </div>
-        <div class="kpi-value-row">
-          <strong class="kpi-number" id="predictedPm25">--</strong>
-          <span class="kpi-unit">µg/m³</span>
-        </div>
-        <div class="kpi-foot">
-          <span id="forecastAqiNum">Dự kiến AQI: --</span>
-          <span class="kpi-meta" id="forecastTimeShort">--</span>
-        </div>
-        <div class="aqi-meter" aria-hidden="true">
-          <div class="aqi-meter-fill" id="forecastMeterFill" style="width: 0%"></div>
-        </div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-head">
-          <span class="kpi-label">Sai số Realtime (Trạm)</span>
-          <span class="subtle-tag" id="liveEvalSamples">0 mẫu khớp</span>
-        </div>
-        <div class="kpi-value-row">
-          <strong class="kpi-number" id="liveMaeValue">--</strong>
-          <span class="kpi-unit">MAE</span>
-        </div>
-        <div class="kpi-foot">
-          <span id="liveRmseText">RMSE: -- µg/m³</span>
-          <span class="kpi-meta" id="liveBiasText">Bias: --</span>
-        </div>
-      </article>
-
-      <article class="kpi-card">
-        <div class="kpi-head">
-          <span class="kpi-label">Toàn mạng 12 trạm</span>
-          <span class="subtle-tag" id="breachCountTag">0 vượt ngưỡng</span>
-        </div>
-        <div class="kpi-value-row">
-          <strong class="kpi-number" id="networkAvgPm25">--</strong>
-          <span class="kpi-unit">TB µg/m³</span>
-        </div>
-        <div class="kpi-foot-stack">
-          <div class="kpi-foot-line">
-            <span>Cao nhất</span>
-            <strong class="kpi-meta" id="networkPeakText">--</strong>
           </div>
-          <div class="kpi-foot-line">
-            <span>Sạch nhất</span>
-            <strong class="kpi-meta" id="networkBestText">--</strong>
+          <div class="brand-text">
+            <h1>AirPulse Eco — Dự Báo Không Khí Realtime</h1>
+            <p class="brand-sub">Beijing 12-Station Network &middot; Avocado Studio &middot; Ensemble ML</p>
           </div>
         </div>
-      </article>
-    </section>
 
-    <!-- Primary Analysis Stage: Time-Series Chart + Health & Station Diagnostics -->
-    <section class="analysis-grid">
-      <article class="panel panel-chart">
-        <div class="panel-header">
-          <div>
-            <h2 id="chartTitle">Diễn biến PM2.5 &amp; Dự báo (+1h)</h2>
-            <p class="panel-sub" id="chartSubtitle">Đang chờ dữ liệu thời gian thực từ trạm đã chọn</p>
+        <div class="topbar-actions">
+          <div class="live-status" id="liveStatusPill" role="status" aria-live="polite">
+            <span class="status-dot" id="liveStatusDot"></span>
+            <span id="liveStatusText">Đang kết nối...</span>
           </div>
 
-          <div class="chart-controls">
-            <div class="segmented" role="tablist" aria-label="Chế độ biểu đồ">
-              <button type="button" class="seg-btn active" data-chart-mode="series" role="tab" aria-selected="true">Chuỗi thời gian</button>
-              <button type="button" class="seg-btn" data-chart-mode="error" role="tab" aria-selected="false">Sai số dự báo</button>
+          <div class="action-group">
+            <button type="button" class="btn-icon" id="pauseBtn" title="Tạm dừng / Tiếp tục cập nhật">
+              <svg id="pauseIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+              <span class="btn-label" id="pauseBtnLabel">Tạm dừng</span>
+            </button>
+
+            <button type="button" class="btn-icon" id="refreshBtn" title="Làm mới dữ liệu ngay">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+              <span class="btn-label">Làm mới</span>
+            </button>
+
+            <button type="button" class="btn-icon" id="exportCsvBtn" title="Xuất báo cáo dữ liệu (.csv)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span class="btn-label">Xuất CSV</span>
+            </button>
+
+            <button type="button" class="btn-icon" id="motionBtn" title="Bật / tắt hiệu ứng gió nền nhẹ">
+              <span class="btn-label" id="motionBtnLabel">Gió nền: Bật</span>
+            </button>
+
+            <button type="button" class="btn-icon btn-theme" id="themeToggleBtn" title="Chuyển Xanh Bơ Sáng / Rừng Bơ Tối" aria-label="Chuyển chế độ giao diện">
+              <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <svg id="themeIconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Telemetry Strip -->
+      <div class="telemetry-bar">
+        <div class="telemetry-inner">
+          <span class="tele-item">
+            <span class="tele-key">Session</span>
+            <code id="teleSession">--</code>
+          </span>
+          <span class="tele-sep" aria-hidden="true"></span>
+          <span class="tele-item">
+            <span class="tele-key">Sequence</span>
+            <code id="teleSequence">--</code>
+          </span>
+          <span class="tele-sep" aria-hidden="true"></span>
+          <span class="tele-item">
+            <span class="tele-key">Trạm sẵn sàng</span>
+            <code id="teleBuffer">0 / 12</code>
+          </span>
+          <span class="tele-sep" aria-hidden="true"></span>
+          <span class="tele-item">
+            <span class="tele-key">Mốc dữ liệu</span>
+            <code id="teleObsTime">--</code>
+          </span>
+          <span class="tele-sep" aria-hidden="true"></span>
+          <span class="tele-item tele-right">
+            <span class="tele-key">Cập nhật kế tiếp</span>
+            <code id="teleCountdown">--s</code>
+          </span>
+        </div>
+      </div>
+
+      <!-- Smooth Spring-Sliding 6-Tab Navigation Rail -->
+      <nav class="tab-rail" aria-label="Điều hướng các phân hệ không khí">
+        <div class="tab-rail-inner" id="mainTabRail" role="tablist">
+          <span class="tab-slider" id="mainTabSlider" aria-hidden="true"></span>
+
+          <button type="button" class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">
+            <span>Tổng quan &amp; Dự báo</span>
+            <span class="tab-kbd">1</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="map" role="tab" aria-selected="false">
+            <span>Bản đồ &amp; Radar 12 Trạm</span>
+            <span class="tab-kbd">2</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="atmosphere" role="tab" aria-selected="false">
+            <span>Khí tượng &amp; Đa cảm biến</span>
+            <span class="tab-kbd">3</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="health" role="tab" aria-selected="false">
+            <span>Trợ lý Sức khỏe &amp; Lịch trình</span>
+            <span class="tab-kbd">4</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">
+            <span>Mô phỏng &amp; So sánh Trạm</span>
+            <span class="tab-kbd">5</span>
+          </button>
+
+          <button type="button" class="tab-btn" data-tab="data" role="tab" aria-selected="false">
+            <span>Bảng Dữ liệu &amp; Mô hình ML</span>
+            <span class="tab-kbd">6</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- Warm-up Banner -->
+      <section class="banner banner-warmup hidden" id="warmupBanner" role="status">
+        <div class="banner-body">
+          <div class="banner-title">Hệ thống đang nạp bộ đệm lịch sử 24 giờ (Warming up)</div>
+          <p class="banner-desc" id="warmupDesc">
+            Dự báo tự động kích hoạt ngay khi mỗi trạm tích lũy đủ 25 điểm quan trắc từ luồng thời gian thực.
+          </p>
+        </div>
+        <div class="warmup-progress-wrap">
+          <div class="warmup-progress-meta">
+            <span id="warmupCountText">0 / 12 trạm</span>
+            <span id="warmupPctText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="warmupProgressBar" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dynamic Pollution Alert Banner -->
+      <section class="banner banner-alert hidden" id="alertBanner" role="alert">
+        <div class="banner-body">
+          <div class="banner-title" id="alertTitle">Cảnh báo vượt ngưỡng PM2.5</div>
+          <p class="banner-desc" id="alertDesc">--</p>
+        </div>
+        <button type="button" class="btn-alert-jump" id="alertJumpBtn">Xem trạm cao nhất</button>
+      </section>
+
+      <!-- Global Controls Toolbar (Shared across all 6 tabs) -->
+      <section class="controls-bar" aria-label="Bộ lọc và điều khiển giám sát">
+        <div class="control-field">
+          <label for="stationSelect">Trạm quan trắc đang xem</label>
+          <select id="stationSelect"></select>
+        </div>
+
+        <div class="control-field">
+          <label for="compareSelect">So sánh trên biểu đồ</label>
+          <select id="compareSelect">
+            <option value="">Không so sánh</option>
+          </select>
+        </div>
+
+        <div class="control-field">
+          <label for="thresholdInput">Ngưỡng cảnh báo (µg/m³)</label>
+          <input id="thresholdInput" type="number" min="10" max="500" step="5" value="150" />
+        </div>
+
+        <div class="control-field">
+          <label for="pollIntervalSelect">Tần suất cập nhật</label>
+          <select id="pollIntervalSelect">
+            <option value="2000">Mỗi 2 giây (Khớp replay)</option>
+            <option value="3000" selected>Mỗi 3 giây</option>
+            <option value="5000">Mỗi 5 giây</option>
+            <option value="10000">Mỗi 10 giây</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 1-Click 12-Station Quick Switcher Chip Strip -->
+      <div class="station-chip-strip" id="quickStationStrip" aria-label="Chuyển nhanh giữa 12 trạm quan trắc"></div>
+
+      <!-- ==================================================================
+           TAB 1: TỔNG QUAN & DỰ BÁO REALTIME
+           ================================================================== -->
+      <section class="tab-panel active" data-tab-panel="overview" role="tabpanel">
+        <!-- Primary KPI Strip -->
+        <div class="kpi-grid" aria-label="Chỉ số trọng tâm">
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">PM2.5 Hiện tại</span>
+              <span class="aqi-pill" id="observedAqiBadge">--</span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-number" id="observedPm25">--</strong>
+              <span class="kpi-unit">µg/m³</span>
+            </div>
+            <div class="kpi-foot">
+              <span id="observedAqiNum">US EPA AQI: --</span>
+              <span class="kpi-meta" id="observedTimeShort">--</span>
+            </div>
+            <div class="aqi-meter" aria-hidden="true">
+              <div class="aqi-meter-fill" id="observedMeterFill" style="width: 0%"></div>
+            </div>
+          </article>
+
+          <article class="kpi-card kpi-card-forecast">
+            <div class="kpi-head">
+              <span class="kpi-label" id="forecastCardLabel">Dự báo (+1 Giờ)</span>
+              <span class="trend-chip" id="forecastDeltaChip">--</span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-number" id="predictedPm25">--</strong>
+              <span class="kpi-unit">µg/m³</span>
+            </div>
+            <div class="kpi-foot">
+              <span id="forecastAqiNum">Dự kiến AQI: --</span>
+              <span class="kpi-meta" id="forecastTimeShort">--</span>
+            </div>
+            <div class="aqi-meter" aria-hidden="true">
+              <div class="aqi-meter-fill" id="forecastMeterFill" style="width: 0%"></div>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Sai số Realtime (Trạm)</span>
+              <span class="subtle-tag" id="liveEvalSamples">0 mẫu khớp</span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-number" id="liveMaeValue">--</strong>
+              <span class="kpi-unit">MAE</span>
+            </div>
+            <div class="kpi-foot">
+              <span id="liveRmseText">RMSE: -- µg/m³</span>
+              <span class="kpi-meta" id="liveBiasText">Bias: --</span>
+            </div>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">Toàn mạng 12 trạm</span>
+              <span class="subtle-tag" id="breachCountTag">0 vượt ngưỡng</span>
+            </div>
+            <div class="kpi-value-row">
+              <strong class="kpi-number" id="networkAvgPm25">--</strong>
+              <span class="kpi-unit">TB µg/m³</span>
+            </div>
+            <div class="kpi-foot-stack">
+              <div class="kpi-foot-line">
+                <span>Cao nhất</span>
+                <strong class="kpi-meta" id="networkPeakText">--</strong>
+              </div>
+              <div class="kpi-foot-line">
+                <span>Sạch nhất</span>
+                <strong class="kpi-meta" id="networkBestText">--</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Time-Series Chart + Station Diagnostics -->
+        <div class="analysis-grid">
+          <article class="panel panel-chart">
+            <div class="panel-header">
+              <div>
+                <h2 id="chartTitle">Diễn biến PM2.5 &amp; Dự báo (+1h)</h2>
+                <p class="panel-sub" id="chartSubtitle">Đang chờ dữ liệu thời gian thực từ trạm đã chọn</p>
+              </div>
+
+              <div class="chart-controls">
+                <div class="segmented" role="tablist" aria-label="Chế độ biểu đồ">
+                  <button type="button" class="seg-btn active" data-chart-mode="series" role="tab" aria-selected="true">Chuỗi thời gian</button>
+                  <button type="button" class="seg-btn" data-chart-mode="error" role="tab" aria-selected="false">Sai số dự báo</button>
+                </div>
+
+                <div class="segmented" role="group" aria-label="Khung dữ liệu">
+                  <button type="button" class="seg-btn" data-window="12">12 mốc</button>
+                  <button type="button" class="seg-btn active" data-window="24">24 mốc</button>
+                  <button type="button" class="seg-btn" data-window="0">Tất cả</button>
+                </div>
+              </div>
             </div>
 
-            <div class="segmented" role="group" aria-label="Khung dữ liệu">
-              <button type="button" class="seg-btn" data-window="12">12 mốc</button>
-              <button type="button" class="seg-btn active" data-window="24">24 mốc</button>
-              <button type="button" class="seg-btn" data-window="0">Tất cả</button>
+            <div class="chart-stage">
+              <canvas id="forecastChart"></canvas>
             </div>
-          </div>
+
+            <div class="chart-footer">
+              <div class="aqi-legend" aria-label="Thang ngưỡng PM2.5 chuẩn US EPA">
+                <span><i style="background: var(--aqi-good)"></i>Tốt (&le;12)</span>
+                <span><i style="background: var(--aqi-moderate)"></i>Trung bình (&le;35.4)</span>
+                <span><i style="background: var(--aqi-sensitive)"></i>Kém (&le;55.4)</span>
+                <span><i style="background: var(--aqi-unhealthy)"></i>Xấu (&le;150.4)</span>
+                <span><i style="background: var(--aqi-very-unhealthy)"></i>Rất xấu (&le;250.4)</span>
+                <span><i style="background: var(--aqi-hazardous)"></i>Nguy hại (&gt;250.4)</span>
+              </div>
+              <button type="button" class="btn-text" id="clearHistoryBtn">Xóa lịch sử biểu đồ</button>
+            </div>
+          </article>
+
+          <aside class="panel panel-advisory">
+            <div class="panel-header">
+              <div>
+                <h2>Nhận định &amp; Thống kê phiên</h2>
+                <p class="panel-sub" id="advisoryStationName">--</p>
+              </div>
+              <span class="aqi-pill" id="advisoryLevelPill">--</span>
+            </div>
+
+            <div class="advisory-summary" id="advisorySummary">
+              Đang tổng hợp chỉ số AQI từ quan trắc hiện tại và dự báo 1 giờ tới...
+            </div>
+
+            <ul class="advisory-list" id="advisoryList">
+              <li>Đang cập nhật khuyến nghị hoạt động ngoài trời...</li>
+            </ul>
+
+            <div class="divider"></div>
+
+            <div class="mini-stats-header">
+              <h3>Thống kê phiên trạm đang xem</h3>
+              <span class="subtle-tag" id="historyPointsTag">0 điểm</span>
+            </div>
+            <dl class="stat-rows">
+              <div class="stat-row">
+                <dt>Đỉnh cao nhất (phiên)</dt>
+                <dd id="statSessionMax">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Thấp nhất (phiên)</dt>
+                <dd id="statSessionMin">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Trung bình phiên</dt>
+                <dd id="statSessionAvg">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Biến động gần nhất</dt>
+                <dd id="statVelocity">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Xếp hạng ô nhiễm</dt>
+                <dd id="statRank">--</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           TAB 2: BẢN ĐỒ & RADAR 12 TRẠM BẮC KINH
+           ================================================================== -->
+      <section class="tab-panel" data-tab-panel="map" role="tabpanel">
+        <div class="spatial-grid">
+          <article class="panel panel-map">
+            <div class="panel-header">
+              <div>
+                <h2>Bản đồ mạng lưới 12 trạm Bắc Kinh</h2>
+                <p class="panel-sub">Bấm vào từng điểm trạm để xem chi tiết và đồng bộ toàn bộ 6 tab</p>
+              </div>
+              <div class="chart-controls">
+                <div class="segmented" role="group" aria-label="Lớp hiển thị bản đồ">
+                  <button type="button" class="seg-btn active" data-map-layer="observed">Hiện tại</button>
+                  <button type="button" class="seg-btn" data-map-layer="predicted">Dự báo +1h</button>
+                  <button type="button" class="seg-btn" data-map-layer="delta">Độ tăng +1h</button>
+                </div>
+                <button type="button" class="btn-text" id="resetMapBtn">Toàn thành phố</button>
+              </div>
+            </div>
+            <div id="beijingMap" class="map-canvas" aria-label="Bản đồ 12 trạm quan trắc không khí Bắc Kinh"></div>
+          </article>
+
+          <article class="panel panel-compare">
+            <div class="panel-header">
+              <div>
+                <h2>Xếp hạng PM2.5 giữa 12 trạm</h2>
+                <p class="panel-sub">Bấm vào thanh bất kỳ để bay thẳng tới trạm đó trên bản đồ</p>
+              </div>
+              <span class="subtle-tag" id="compareSpreadTag">Biên độ: --</span>
+            </div>
+            <div class="compare-chart-stage">
+              <canvas id="stationCompareChart"></canvas>
+            </div>
+          </article>
         </div>
 
-        <div class="chart-stage">
-          <canvas id="forecastChart"></canvas>
-        </div>
-
-        <div class="chart-footer">
-          <div class="aqi-legend" aria-label="Thang ngưỡng PM2.5 chuẩn US EPA">
-            <span><i style="background: var(--aqi-good)"></i>Tốt (&le;12)</span>
-            <span><i style="background: var(--aqi-moderate)"></i>Trung bình (&le;35.4)</span>
-            <span><i style="background: var(--aqi-sensitive)"></i>Kém (&le;55.4)</span>
-            <span><i style="background: var(--aqi-unhealthy)"></i>Xấu (&le;150.4)</span>
-            <span><i style="background: var(--aqi-very-unhealthy)"></i>Rất xấu (&le;250.4)</span>
-            <span><i style="background: var(--aqi-hazardous)"></i>Nguy hại (&gt;250.4)</span>
-          </div>
-          <button type="button" class="btn-text" id="clearHistoryBtn">Xóa lịch sử biểu đồ</button>
-        </div>
-      </article>
-
-      <aside class="panel panel-advisory">
-        <div class="panel-header">
-          <div>
-            <h2>Đánh giá &amp; Khuyến cáo sức khỏe</h2>
-            <p class="panel-sub" id="advisoryStationName">--</p>
-          </div>
-          <span class="aqi-pill" id="advisoryLevelPill">--</span>
-        </div>
-
-        <div class="advisory-summary" id="advisorySummary">
-          Đang tổng hợp chỉ số AQI từ quan trắc hiện tại và dự báo 1 giờ tới...
-        </div>
-
-        <ul class="advisory-list" id="advisoryList">
-          <li>Đang cập nhật khuyến nghị hoạt động ngoài trời...</li>
-        </ul>
-
-        <div class="divider"></div>
-
-        <div class="mini-stats-header">
-          <h3>Thống kê phiên trạm đang xem</h3>
-          <span class="subtle-tag" id="historyPointsTag">0 điểm</span>
-        </div>
-        <dl class="stat-rows">
-          <div class="stat-row">
-            <dt>Đỉnh cao nhất (phiên)</dt>
-            <dd id="statSessionMax">--</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Thấp nhất (phiên)</dt>
-            <dd id="statSessionMin">--</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Trung bình phiên</dt>
-            <dd id="statSessionAvg">--</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Biến động gần nhất</dt>
-            <dd id="statVelocity">--</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Xếp hạng ô nhiễm</dt>
-            <dd id="statRank">--</dd>
-          </div>
-        </dl>
-      </aside>
-    </section>
-
-    <!-- Auto-Adaptive Meteorology & Multi-Pollutant Panel (shown when /api/v1/observations/latest returns data) -->
-    <section class="panel hidden" id="envPanel" aria-label="Thông số khí tượng và đa chất ô nhiễm">
-      <div class="panel-header">
-        <div>
-          <h2>Khí tượng &amp; Đa chất ô nhiễm tại trạm</h2>
-          <p class="panel-sub" id="envStationSub">Cập nhật trực tiếp từ luồng quan trắc Dự án 1</p>
-        </div>
-        <span class="subtle-tag">Đa cảm biến</span>
-      </div>
-      <div class="env-grid" id="envGrid"></div>
-    </section>
-
-    <!-- Spatial & Network Stage: Interactive Beijing Map + 12-Station Ranking Bar Chart -->
-    <section class="spatial-grid">
-      <article class="panel panel-map">
-        <div class="panel-header">
-          <div>
-            <h2>Bản đồ mạng lưới 12 trạm Bắc Kinh</h2>
-            <p class="panel-sub">Bấm vào từng điểm trạm để chuyển nhanh và xem dự báo</p>
-          </div>
-          <button type="button" class="btn-text" id="resetMapBtn">Thu gọn toàn thành phố</button>
-        </div>
-        <div id="beijingMap" class="map-canvas" aria-label="Bản đồ 12 trạm quan trắc không khí Bắc Kinh"></div>
-      </article>
-
-      <article class="panel panel-compare">
-        <div class="panel-header">
-          <div>
-            <h2>So sánh PM2.5 giữa 12 trạm</h2>
-            <p class="panel-sub">Sắp xếp từ ô nhiễm nhất đến sạch nhất (Thực tế vs +1h)</p>
-          </div>
-          <span class="subtle-tag" id="compareSpreadTag">Chênh lệch: --</span>
-        </div>
-        <div class="compare-chart-stage">
-          <canvas id="stationCompareChart"></canvas>
-        </div>
-      </article>
-    </section>
-
-    <!-- Comprehensive Station Table + Model Metadata -->
-    <section class="bottom-grid">
-      <article class="panel panel-table">
-        <div class="panel-header table-header-wrap">
-          <div>
-            <h2>Bảng tổng hợp tất cả các trạm</h2>
-            <p class="panel-sub">Bấm vào một dòng bất kỳ để theo dõi chi tiết trạm đó</p>
-          </div>
-
-          <div class="table-tools">
-            <input
-              type="search"
-              id="stationSearchInput"
-              class="search-input"
-              placeholder="Tìm tên trạm..."
-              aria-label="Tìm kiếm trạm quan trắc"
-            />
-            <select id="stationSortSelect" class="sort-select" aria-label="Sắp xếp bảng trạm">
-              <option value="observed_desc">PM2.5 hiện tại (Cao &rarr; Thấp)</option>
-              <option value="observed_asc">PM2.5 hiện tại (Thấp &rarr; Cao)</option>
-              <option value="predicted_desc">Dự báo +1h (Cao &rarr; Thấp)</option>
-              <option value="delta_desc">Tăng mạnh nhất (+1h)</option>
-              <option value="name_asc">Tên trạm (A &rarr; Z)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Trạm quan trắc</th>
-                <th class="num">Hiện tại</th>
-                <th class="num">Dự báo (+1h)</th>
-                <th class="num">Xu hướng</th>
-                <th class="num">AQI</th>
-                <th>Mức chất lượng</th>
-              </tr>
-            </thead>
-            <tbody id="forecastTable">
-              <tr>
-                <td colspan="6" class="empty-cell">Đang tải dữ liệu từ Forecast API...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </article>
-
-      <aside class="panel panel-model">
-        <div class="panel-header">
-          <div>
-            <h2>Thông tin Mô hình ML</h2>
-            <p class="panel-sub">Metadata &amp; độ chính xác tập kiểm thử</p>
-          </div>
-          <span class="subtle-tag" id="modelLoadedTag">--</span>
-        </div>
-
-        <dl class="stat-rows model-rows">
-          <div class="stat-row">
-            <dt>Phiên bản model</dt>
-            <dd><code id="modelVersion">--</code></dd>
-          </div>
-          <div class="stat-row">
-            <dt>Kiến trúc</dt>
-            <dd id="modelType">Ensemble (RF / Voting)</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Chân trời dự báo</dt>
-            <dd id="modelHorizon">+1 giờ (Lookback 24h)</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Test MAE</dt>
-            <dd id="modelMae">--</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Test RMSE</dt>
-            <dd id="modelRmse">--</dd>
-          </div>
-          <div class="stat-row">
-            <dt>Test R&sup2;</dt>
-            <dd id="modelR2">--</dd>
-          </div>
-          <div class="stat-row hidden" id="modelBaselineRow">
-            <dt>So với baseline lag-1</dt>
-            <dd id="modelBaselineLift">--</dd>
-          </div>
-          <div class="stat-row hidden" id="modelTrainRangeRow">
-            <dt>Giai đoạn huấn luyện</dt>
-            <dd id="modelTrainRange">--</dd>
-          </div>
-          <div class="stat-row hidden" id="modelFeaturesRow">
-            <dt>Số lượng đặc trưng</dt>
-            <dd id="modelFeaturesCount">--</dd>
-          </div>
-        </dl>
-
-        <div class="divider"></div>
-
-        <div class="aqi-dist-block">
+        <article class="panel">
           <div class="mini-stats-header">
-            <h3>Phân bố AQI toàn mạng</h3>
+            <h3>Phân bố mức chất lượng không khí (AQI) trên toàn mạng lưới</h3>
             <span class="subtle-tag" id="aqiDistSummary">--</span>
           </div>
-          <div class="aqi-dist-bar" id="aqiDistBar" aria-label="Phân bố mức AQI 12 trạm"></div>
+          <div class="aqi-dist-bar" id="aqiDistBar"></div>
           <div class="aqi-dist-chips" id="aqiDistChips"></div>
+        </article>
+      </section>
+
+      <!-- ==================================================================
+           TAB 3: KHÍ TƯỢNG & ĐA CẢM BIẾN (WIND COMPASS + POLLUTANT RADAR)
+           ================================================================== -->
+      <section class="tab-panel" data-tab-panel="atmosphere" role="tabpanel">
+        <div class="two-col-grid">
+          <!-- Interactive Live SVG Wind Rose & Dispersion Diagnostics -->
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>La bàn Gió &amp; Khả năng khuếch tán bụi</h2>
+                <p class="panel-sub" id="windStationSub">Đồng bộ hướng gió &amp; tốc độ gió tại trạm đang chọn</p>
+              </div>
+              <span class="aqi-pill aqi-good" id="windDispersionBadge">--</span>
+            </div>
+
+            <div class="wind-compass-layout">
+              <div class="compass-shell">
+                <svg class="compass-svg" viewBox="0 0 200 200" fill="none" aria-label="La bàn hướng gió trực tiếp">
+                  <circle cx="100" cy="100" r="88" stroke="var(--border-strong)" stroke-width="2" fill="var(--bg-surface-subtle)" />
+                  <circle cx="100" cy="100" r="64" stroke="var(--border-hairline)" stroke-width="1.2" stroke-dasharray="4 4" />
+                  <circle cx="100" cy="100" r="36" stroke="var(--border-hairline)" stroke-width="1" />
+                  <text x="100" y="25" text-anchor="middle" fill="var(--accent-primary)" font-size="12" font-weight="800" font-family="JetBrains Mono">N</text>
+                  <text x="178" y="104" text-anchor="middle" fill="var(--ink-secondary)" font-size="11" font-weight="700" font-family="JetBrains Mono">E</text>
+                  <text x="100" y="184" text-anchor="middle" fill="var(--ink-secondary)" font-size="11" font-weight="700" font-family="JetBrains Mono">S</text>
+                  <text x="22" y="104" text-anchor="middle" fill="var(--ink-secondary)" font-size="11" font-weight="700" font-family="JetBrains Mono">W</text>
+                  <g id="windCompassNeedle" class="compass-needle">
+                    <polygon points="100,32 109,102 100,92 91,102" fill="var(--accent-primary)" />
+                    <polygon points="100,162 107,102 100,110 93,102" fill="var(--border-strong)" />
+                    <circle cx="100" cy="100" r="7" fill="var(--bg-surface)" stroke="var(--accent-primary)" stroke-width="3" />
+                  </g>
+                </svg>
+              </div>
+
+              <div class="wind-info-col">
+                <div class="wind-big-readout">
+                  <span class="wind-speed-num" id="windSpeedReadout">--</span>
+                  <span class="kpi-unit">m/s</span>
+                  <span class="subtle-tag" id="windDirReadout">Hướng --</span>
+                </div>
+                <p class="advisory-summary" id="windDispersionNote">
+                  Đang phân tích tốc độ gió, áp suất khí quyển và điểm sương để đánh giá tốc độ khuếch tán bụi mịn PM2.5...
+                </p>
+                <dl class="stat-rows">
+                  <div class="stat-row">
+                    <dt>Độ ẩm tương đối (ước tính Magnus)</dt>
+                    <dd id="calcHumidityVal">--</dd>
+                  </div>
+                  <div class="stat-row">
+                    <dt>Chênh lệch Nhiệt độ – Điểm sương</dt>
+                    <dd id="calcDewSpreadVal">--</dd>
+                  </div>
+                  <div class="stat-row">
+                    <dt>Tỷ lệ bụi mịn PM2.5 / PM10</dt>
+                    <dd id="calcPmRatioVal">--</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </article>
+
+          <!-- Multi-Pollutant Radar Profile -->
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Hồ sơ Radar 6 chất ô nhiễm</h2>
+                <p class="panel-sub">Chuẩn hóa theo ngưỡng tham chiếu WHO/EPA (% ngưỡng cảnh báo)</p>
+              </div>
+              <span class="subtle-tag" id="radarSourceTag">6 chỉ tiêu</span>
+            </div>
+            <div class="radar-chart-stage">
+              <canvas id="pollutantRadarChart"></canvas>
+            </div>
+          </article>
         </div>
 
-        <div class="model-note" id="modelNote">
-          Dữ liệu được xử lý chống data leakage (lag 1&ndash;24h, rolling shift(1)) và phục vụ trực tiếp trên cùng FastAPI origin.
-        </div>
-      </aside>
-    </section>
-  </main>
+        <!-- Detailed Multi-Sensor Grid -->
+        <article class="panel" id="envPanel">
+          <div class="panel-header">
+            <div>
+              <h2>Thông số Khí tượng &amp; Đa cảm biến tại trạm</h2>
+              <p class="panel-sub" id="envStationSub">Đồng bộ trực tiếp từ luồng quan trắc /api/v1/observations/latest</p>
+            </div>
+            <span class="subtle-tag">Đa cảm biến Realtime</span>
+          </div>
+          <div class="env-grid" id="envGrid"></div>
+        </article>
+      </section>
 
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <span>Air Quality Forecast Platform &middot; Dự án 3</span>
-      <span id="footerSyncMeta">Sẵn sàng đồng bộ dữ liệu thời gian thực</span>
-    </div>
-  </footer>
+      <!-- ==================================================================
+           TAB 4: TRỢ LÝ SỨC KHỎE, LỊCH TRÌNH & TÍNH PHƠI NHIỄM BỤI MỊN
+           ================================================================== -->
+      <section class="tab-panel" data-tab-panel="health" role="tabpanel">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Lịch trình hoạt động thông minh theo nhóm đối tượng</h2>
+              <p class="panel-sub" id="healthStationSub">Tự động cá nhân hóa theo PM2.5 hiện tại và dự báo +1 giờ</p>
+            </div>
+            <span class="aqi-pill" id="healthMaskBadge">Khẩu trang: --</span>
+          </div>
+
+          <div class="profile-pills" id="healthProfilePills" role="group" aria-label="Chọn nhóm đối tượng sức khỏe">
+            <button type="button" class="profile-pill active" data-health-profile="general">Người trưởng thành khỏe mạnh</button>
+            <button type="button" class="profile-pill" data-health-profile="sensitive">Trẻ em &amp; Người cao tuổi</button>
+            <button type="button" class="profile-pill" data-health-profile="asthma">Người hen suyễn / Tim phổi</button>
+            <button type="button" class="profile-pill" data-health-profile="runner">Vận động viên / Chạy bộ ngoài trời</button>
+          </div>
+
+          <div class="activity-grid" id="activityMatrixGrid"></div>
+        </article>
+
+        <!-- Interactive PM2.5 Exposure & Mask Filter Calculator -->
+        <div class="two-col-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Máy tính Phơi nhiễm PM2.5 &amp; Hiệu quả Khẩu trang</h2>
+                <p class="panel-sub">Ước tính lượng bụi mịn hít vào dựa trên nồng độ thực tế tại trạm đang chọn</p>
+              </div>
+              <span class="subtle-tag">Mô hình liều hô hấp</span>
+            </div>
+
+            <div class="exposure-controls">
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="expHoursRange">Thời gian ở ngoài trời</label>
+                  <code id="expHoursLabel">2.0 giờ</code>
+                </div>
+                <input id="expHoursRange" class="eco-range" type="range" min="0.5" max="10" step="0.5" value="2" />
+              </div>
+
+              <div class="control-field">
+                <label for="expMaskSelect">Loại khẩu trang đang đeo</label>
+                <select id="expMaskSelect">
+                  <option value="0">Không đeo khẩu trang (lọc 0%)</option>
+                  <option value="0.4">Khẩu trang y tế 3–4 lớp (lọc ~40%)</option>
+                  <option value="0.92" selected>Khẩu trang KN95 / KF94 (lọc ~92%)</option>
+                  <option value="0.95">Khẩu trang N95 / FFP2 ôm khít (lọc ~95%)</option>
+                </select>
+              </div>
+
+              <div class="control-field">
+                <label for="expIntensitySelect">Cường độ vận động (lưu lượng hít thở)</label>
+                <select id="expIntensitySelect">
+                  <option value="0.55">Nghỉ ngơi / Đi bộ nhẹ (~0.55 m³/giờ)</option>
+                  <option value="1.15" selected>Đi lại thường / Đạp xe nhẹ (~1.15 m³/giờ)</option>
+                  <option value="2.6">Chạy bộ / Thể thao cường độ cao (~2.60 m³/giờ)</option>
+                </select>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Kết quả ước tính tác động phơi nhiễm</h2>
+                <p class="panel-sub">Quy đổi theo công thức tương đương Berkeley Earth (22 µg/m³ trong 24h &approx; 1 điếu thuốc)</p>
+              </div>
+              <span class="aqi-pill aqi-good" id="expSavedBadge">Giảm 92% bụi</span>
+            </div>
+
+            <div class="exposure-results">
+              <div class="eco-mini-card">
+                <span class="eco-mini-val" id="expInhaledVal">-- µg</span>
+                <span class="eco-mini-lbl">Lượng PM2.5 hít vào (có lọc)</span>
+              </div>
+              <div class="eco-mini-card">
+                <span class="eco-mini-val" id="expUnmaskedVal">-- µg</span>
+                <span class="eco-mini-lbl">Nếu không đeo khẩu trang</span>
+              </div>
+              <div class="eco-mini-card">
+                <span class="eco-mini-val" id="expCigaretteVal">-- điếu</span>
+                <span class="eco-mini-lbl">Quy đổi tương đương (phiên này)</span>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="advisory-summary" id="expSummaryNote">
+              Kéo thanh thời gian hoặc đổi loại khẩu trang bên trái để thấy sự khác biệt trực tiếp từ chỉ số PM2.5 hiện tại.
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           TAB 5: PHÒNG THÍ NGHIỆM MÔ PHỎNG KỊCH BẢN & SO SÁNH 2 TRẠM
+           ================================================================== -->
+      <section class="tab-panel" data-tab-panel="simulator" role="tabpanel">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Phòng thí nghiệm "What-If" — Mô phỏng Kịch bản Khí tượng &amp; Phát thải</h2>
+              <p class="panel-sub" id="simStationSub">Neo trực tiếp vào kết quả dự báo ML +1h của trạm đang chọn để kiểm tra độ nhạy khí quyển</p>
+            </div>
+            <span class="subtle-tag" id="simDeltaBadge">Kịch bản: 0%</span>
+          </div>
+
+          <div class="sim-preset-row">
+            <button type="button" class="sim-preset-btn" data-sim-preset="baseline">Mặc định (Hiện tại)</button>
+            <button type="button" class="sim-preset-btn" data-sim-preset="rainstorm">Mưa rào rửa trôi bụi</button>
+            <button type="button" class="sim-preset-btn" data-sim-preset="coldfront">Gió mùa Đông Bắc thổi mạnh</button>
+            <button type="button" class="sim-preset-btn" data-sim-preset="greenpolicy">Cắt giảm 35% khí thải giao thông</button>
+            <button type="button" class="sim-preset-btn" data-sim-preset="inversion">Nghịch nhiệt lặng gió (Cực đoan)</button>
+          </div>
+
+          <div class="sim-layout">
+            <div class="exposure-controls">
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="simWindSlider">Tốc độ gió giả lập</label>
+                  <code id="simWindVal">2.5 m/s</code>
+                </div>
+                <input id="simWindSlider" class="eco-range" type="range" min="0.5" max="12" step="0.5" value="2.5" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="simRainSlider">Lượng mưa rửa trôi (Washout)</label>
+                  <code id="simRainVal">0.0 mm/h</code>
+                </div>
+                <input id="simRainSlider" class="eco-range" type="range" min="0" max="15" step="0.5" value="0" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="simTrafficSlider">Biến động phát thải giao thông / CN</label>
+                  <code id="simTrafficVal">0%</code>
+                </div>
+                <input id="simTrafficSlider" class="eco-range" type="range" min="-45" max="50" step="5" value="0" />
+              </div>
+
+              <div class="advisory-summary" id="simResultSummary">
+                Điều chỉnh gió, mưa hoặc mức phát thải để so sánh đường dự báo gốc (+1h đến +6h) với kịch bản Xanh Bơ tối ưu.
+              </div>
+            </div>
+
+            <div class="sim-chart-stage">
+              <canvas id="simulatorChart"></canvas>
+            </div>
+          </div>
+        </article>
+
+        <!-- Side-by-Side Station Duel -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>So sánh Đối đầu Trực diện 2 Trạm (Station Duel)</h2>
+              <p class="panel-sub">Đặt 2 khu vực Bắc Kinh cạnh nhau để đối chiếu PM2.5 thực tế, dự báo +1h và độ ổn định</p>
+            </div>
+            <span class="subtle-tag" id="duelSummaryTag">--</span>
+          </div>
+
+          <div class="duel-controls">
+            <div class="control-field">
+              <label for="duelSelectA">Trạm A</label>
+              <select id="duelSelectA"></select>
+            </div>
+            <div class="duel-vs-badge">VS</div>
+            <div class="control-field">
+              <label for="duelSelectB">Trạm B</label>
+              <select id="duelSelectB"></select>
+            </div>
+          </div>
+
+          <div class="duel-grid" id="duelCardsGrid"></div>
+        </article>
+      </section>
+
+      <!-- ==================================================================
+           TAB 6: BẢNG DỮ LIỆU 12 TRẠM & CHI TIẾT MÔ HÌNH ML
+           ================================================================== -->
+      <section class="tab-panel" data-tab-panel="data" role="tabpanel">
+        <div class="bottom-grid">
+          <article class="panel panel-table">
+            <div class="panel-header table-header-wrap">
+              <div>
+                <h2>Bảng tổng hợp toàn mạng 12 trạm</h2>
+                <p class="panel-sub">Bấm vào dòng bất kỳ để chọn trạm đó trên toàn hệ thống</p>
+              </div>
+
+              <div class="table-tools">
+                <input
+                  type="search"
+                  id="stationSearchInput"
+                  class="search-input"
+                  placeholder="Tìm tên trạm / quận..."
+                  aria-label="Tìm kiếm trạm quan trắc"
+                />
+                <select id="stationSortSelect" class="sort-select" aria-label="Sắp xếp bảng trạm">
+                  <option value="observed_desc">PM2.5 hiện tại (Cao &rarr; Thấp)</option>
+                  <option value="observed_asc">PM2.5 hiện tại (Thấp &rarr; Cao)</option>
+                  <option value="predicted_desc">Dự báo +1h (Cao &rarr; Thấp)</option>
+                  <option value="delta_desc">Tăng mạnh nhất (+1h)</option>
+                  <option value="name_asc">Tên trạm (A &rarr; Z)</option>
+                </select>
+                <button type="button" class="btn-secondary" id="copyJsonBtn">Copy JSON</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Trạm quan trắc</th>
+                    <th class="num">Hiện tại</th>
+                    <th class="num">Dự báo (+1h)</th>
+                    <th class="num">Xu hướng</th>
+                    <th class="num">AQI</th>
+                    <th>Mức chất lượng</th>
+                  </tr>
+                </thead>
+                <tbody id="forecastTable">
+                  <tr>
+                    <td colspan="6" class="empty-cell">Đang tải dữ liệu từ Forecast API...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <aside class="panel panel-model">
+            <div class="panel-header">
+              <div>
+                <h2>Thông tin Mô hình Học máy</h2>
+                <p class="panel-sub">Metadata, độ chính xác Test &amp; Realtime</p>
+              </div>
+              <span class="subtle-tag" id="modelLoadedTag">--</span>
+            </div>
+
+            <dl class="stat-rows model-rows">
+              <div class="stat-row">
+                <dt>Phiên bản model</dt>
+                <dd><code id="modelVersion">--</code></dd>
+              </div>
+              <div class="stat-row">
+                <dt>Kiến trúc</dt>
+                <dd id="modelType">Ensemble (RF / Voting)</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Chân trời dự báo</dt>
+                <dd id="modelHorizon">+1 giờ (Lookback 24h)</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Test MAE</dt>
+                <dd id="modelMae">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Test RMSE</dt>
+                <dd id="modelRmse">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Test R&sup2;</dt>
+                <dd id="modelR2">--</dd>
+              </div>
+              <div class="stat-row hidden" id="modelBaselineRow">
+                <dt>So với baseline lag-1</dt>
+                <dd id="modelBaselineLift">--</dd>
+              </div>
+              <div class="stat-row hidden" id="modelTrainRangeRow">
+                <dt>Giai đoạn huấn luyện</dt>
+                <dd id="modelTrainRange">--</dd>
+              </div>
+              <div class="stat-row hidden" id="modelFeaturesRow">
+                <dt>Số lượng đặc trưng</dt>
+                <dd id="modelFeaturesCount">--</dd>
+              </div>
+            </dl>
+
+            <div class="divider"></div>
+
+            <div class="mini-stats-header">
+              <h3>Độ chính xác Realtime tích lũy</h3>
+              <span class="subtle-tag" id="modelLiveSamplesTag">0 mẫu</span>
+            </div>
+            <dl class="stat-rows">
+              <div class="stat-row">
+                <dt>Trạm đang theo dõi</dt>
+                <dd id="modelActiveStation">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Realtime MAE</dt>
+                <dd id="modelLiveMae">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Realtime RMSE</dt>
+                <dd id="modelLiveRmse">--</dd>
+              </div>
+              <div class="stat-row">
+                <dt>Realtime Bias</dt>
+                <dd id="modelLiveBias">--</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>AirPulse Eco v4.0 (Avocado Edition) &middot; US EPA PM2.5 AQI &middot; Phím tắt chuyển tab: <code>1</code>–<code>6</code></span>
+        <span id="footerSyncMeta">Đang chờ phiên đồng bộ đầu tiên...</span>
+      </div>
+    </footer>
+  </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
