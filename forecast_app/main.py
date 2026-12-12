@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Air Quality Forecast Service", version="1.0.0", lifespan=lifespan)
 
-# Gắn thư mục giao diện tĩnh (HTML/CSS/JS)
+# Gáº¯n thÆ° má»¥c giao diá»‡n tÄ©nh (HTML/CSS/JS)
 app.mount("/static", StaticFiles(directory="forecast_app/static"), name="static")
 templates = Jinja2Templates(directory="forecast_app/templates")
 
@@ -63,3 +63,6 @@ def get_latest_forecasts():
         count=len(forecasts),
         forecasts=forecasts,
     )
+
+from forecast_app.aqi_auth import attach_aqi_auth  # noqa: E402
+attach_aqi_auth(app)

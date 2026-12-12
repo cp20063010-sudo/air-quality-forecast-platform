@@ -39,7 +39,7 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="/static/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   <script
@@ -48,7 +48,7 @@
     crossorigin=""
     defer
   ></script>
-  <script src="/static/dashboard.js?v=4" defer></script>
+  <script src="/static/dashboard.js?v=5" defer></script>
 </head>
 <body>
   <!-- Subtle Organic Floating Botanical Air-Current Canvas -->
@@ -78,6 +78,10 @@
           </div>
 
           <div class="action-group">
+            <span class="btn-icon hidden" id="aqiUserChip" style="cursor:default;pointer-events:none">
+              <span class="btn-label" id="aqiUserLabel">--</span>
+            </span>
+
             <button type="button" class="btn-icon" id="pauseBtn" title="Tạm dừng / Tiếp tục cập nhật">
               <svg id="pauseIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="6" y="4" width="4" height="16" rx="1" />
@@ -115,6 +119,10 @@
               <svg id="themeIconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
+            </button>
+
+            <button type="button" class="btn-icon hidden" id="aqiLogoutBtn" title="Đăng xuất khỏi AirPulse Eco">
+              <span class="btn-label">Đăng xuất</span>
             </button>
           </div>
         </div>

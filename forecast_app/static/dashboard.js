@@ -2372,6 +2372,28 @@
     });
   }
 
+  async function initAqiAuthHeader() {
+    try {
+      const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.authenticated && data.user) {
+        const chip = $("aqiUserChip");
+        const label = $("aqiUserLabel");
+        const logoutBtn = $("aqiLogoutBtn");
+        if (label) label.textContent = data.user.full_name || data.user.email;
+        chip?.classList.remove("hidden");
+        logoutBtn?.classList.remove("hidden");
+        logoutBtn?.addEventListener("click", async () => {
+          try {
+            await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+          } catch (_) {}
+          window.location.href = "/login";
+        });
+      }
+    } catch (_) {}
+  }
+
   function init() {
     loadPersistedHistory();
 
@@ -2392,6 +2414,7 @@
     initAvocadoCanvas();
     initMap();
     bindEvents();
+    initAqiAuthHeader();
 
     const savedTab = localStorage.getItem(STORAGE_KEYS.tab);
     switchTab(savedTab && TAB_ORDER.includes(savedTab) ? savedTab : "overview", false);
